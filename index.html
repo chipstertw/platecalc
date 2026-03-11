@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlateCalc</title>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f4ef;
+    --surface: #ffffff;
+    --surface2: #f0f0eb;
+    --border: #e2e2da;
+    --border2: #d0d0c8;
+    --green: #1a6b3c;
+    --green-light: #e6f4ed;
+    --green-mid: #b0d9c0;
+    --black: #111111;
+    --text: #1a1a1a;
+    --muted: #888880;
+    --orange: #e67e22;
+    --red: #c0392b;
+    --red-soft: #fde8e8;
+    --blue: #2471a3;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Familjen Grotesk',sans-serif; min-height:100vh; padding-bottom:60px; }
+
+  /* ── Header ── */
+  header { background:var(--black); padding:18px 20px; display:flex; align-items:baseline; gap:10px; }
+  header h1 { font-family:'Instrument Serif',serif; font-size:30px; color:#fff; letter-spacing:-0.5px; line-height:1; }
+  header h1 em { color:#5ddb8e; font-style:italic; }
+  header span { font-size:11px; color:#555; letter-spacing:2px; text-transform:uppercase; }
+
+  /* ── Container ── */
+  .container { max-width:500px; margin:0 auto; padding:20px 16px; display:flex; flex-direction:column; gap:12px; }
+
+  /* ── Toggle ── */
+  .toggle-row { display:flex; background:var(--surface); border-radius:10px; padding:3px; gap:3px; border:1px solid var(--border); }
+  .tog-btn { flex:1; padding:8px; border:none; border-radius:8px; background:transparent; color:var(--muted); font-family:'Familjen Grotesk',sans-serif; font-size:13px; font-weight:600; cursor:pointer; transition:all .18s; }
+  .tog-btn.active { background:var(--black); color:#fff; }
+
+  /* ── Card ── */
+  .card { background:var(--surface); border-radius:14px; padding:16px; border:1px solid var(--border); }
+  .card-title { font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); font-weight:700; margin-bottom:12px; display:flex; align-items:center; gap:7px; }
+  .dot-a { width:7px; height:7px; border-radius:50%; background:var(--green); flex-shrink:0; }
+  .dot-b { width:7px; height:7px; border-radius:50%; background:var(--orange); flex-shrink:0; }
+
+  /* ── Pill buttons (bar weight, base plate) ── */
+  .pill-row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .pill-label { font-size:12px; color:var(--muted); margin-right:2px; }
+  .pill {
+    padding:5px 12px; border-radius:20px; border:1.5px solid var(--border2);
+    background:transparent; color:var(--muted); font-family:'Familjen Grotesk',sans-serif;
+    font-size:12px; font-weight:600; cursor:pointer; transition:all .15s;
+  }
+  .pill.active { border-color:var(--green); color:var(--green); background:var(--green-light); }
+
+  /* ── Weight inputs ── */
+  .weights-list { display:flex; flex-direction:column; gap:7px; }
+  .weight-row { display:flex; align-items:center; gap:8px; }
+  .set-badge { width:24px; height:24px; border-radius:50%; background:var(--surface2); border:1.5px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; color:var(--muted); flex-shrink:0; }
+  .w-wrap { flex:1; position:relative; }
+  .w-input { width:100%; background:var(--surface2); border:1.5px solid var(--border); border-radius:9px; padding:9px 44px 9px 13px; color:var(--text); font-family:'Familjen Grotesk',sans-serif; font-size:19px; font-weight:700; outline:none; transition:border-color .2s; }
+  .w-input::placeholder { font-weight:400; color:var(--border2); font-size:15px; }
+  .w-input:focus { border-color:var(--green); background:#fff; }
+  .w-unit { position:absolute; right:11px; top:50%; transform:translateY(-50%); font-size:10px; color:var(--muted); font-weight:700; letter-spacing:1px; }
+  .rm-btn { width:26px; height:26px; border-radius:50%; border:1.5px solid var(--border2); background:transparent; color:var(--muted); font-size:15px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .15s; flex-shrink:0; }
+  .rm-btn:hover { border-color:var(--red); color:var(--red); background:var(--red-soft); }
+  .add-btn { width:100%; padding:8px; border-radius:9px; border:1.5px dashed var(--border2); background:transparent; color:var(--muted); font-family:'Familjen Grotesk',sans-serif; font-size:13px; font-weight:600; cursor:pointer; transition:all .15s; margin-top:3px; }
+  .add-btn:hover { border-color:var(--green); color:var(--green); background:var(--green-light); }
+
+  /* ── Calc button ── */
+  .calc-btn { width:100%; padding:14px; border-radius:12px; border:none; background:var(--green); color:#fff; font-family:'Familjen Grotesk',sans-serif; font-size:15px; font-weight:700; letter-spacing:1px; cursor:pointer; transition:all .15s; text-transform:uppercase; }
+  .calc-btn:hover { background:#155c32; transform:translateY(-1px); }
+  .calc-btn:active { transform:translateY(0); }
+
+  /* ── Results ── */
+  .results-wrap { display:flex; flex-direction:column; gap:12px; }
+
+  /* Build-up guide card */
+  .buildup-card { background:var(--surface); border-radius:14px; border:1px solid var(--border); overflow:hidden; animation:fadeUp .25s ease both; }
+  .buildup-header { padding:13px 16px; background:var(--black); display:flex; align-items:center; justify-content:space-between; }
+  .buildup-title { font-family:'Instrument Serif',serif; font-size:18px; color:#fff; }
+  .buildup-sub { font-size:11px; color:#666; margin-top:1px; }
+  .order-btn { padding:5px 11px; border-radius:20px; border:1px solid #333; background:transparent; color:#aaa; font-family:'Familjen Grotesk',sans-serif; font-size:11px; font-weight:600; cursor:pointer; transition:all .15s; }
+  .order-btn:hover { border-color:#5ddb8e; color:#5ddb8e; }
+
+  /* Each step row in the build-up guide */
+  .step-row { display:flex; align-items:center; gap:0; border-bottom:1px solid var(--border); }
+  .step-row:last-child { border-bottom:none; }
+  .step-num { width:36px; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
+  .step-circle { width:22px; height:22px; border-radius:50%; background:var(--green); color:#fff; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .step-content { flex:1; padding:12px 14px 12px 0; }
+  .step-weight { font-size:16px; font-weight:700; color:var(--black); }
+  .step-perside { font-size:11px; color:var(--muted); }
+  .step-action { margin-top:5px; display:flex; flex-wrap:wrap; gap:5px; }
+
+  /* Per-set bar card */
+  .set-card { background:var(--surface); border-radius:14px; border:1px solid var(--border); overflow:hidden; animation:fadeUp .25s ease both; }
+  .set-card-header { padding:12px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .set-card-lbs { font-size:18px; font-weight:700; color:var(--black); }
+  .set-card-sub { font-size:11px; color:var(--muted); margin-top:1px; }
+  .set-card-badge { font-size:10px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); background:var(--surface2); border:1px solid var(--border); border-radius:20px; padding:3px 9px; }
+
+  /* Bar diagram */
+  .bar-wrap { padding:14px 16px 10px; }
+  .bar-sublabel { font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); font-weight:700; margin-bottom:10px; }
+  .bar-diagram { display:flex; align-items:center; justify-content:center; overflow-x:auto; padding:8px 4px; gap:2px; }
+  .plate-el { border-radius:3px; display:flex; align-items:center; justify-content:center; font-family:'Familjen Grotesk',sans-serif; font-size:8px; font-weight:700; color:rgba(255,255,255,.95); flex-shrink:0; overflow:hidden; line-height:1; text-align:center; }
+  .plate-el.new-plate { outline:2px solid #5ddb8e; outline-offset:2px; }
+  .bar-collar { width:7px; height:22px; background:#bbb; border-radius:2px; flex-shrink:0; }
+  .bar-sleeve { width:16px; height:9px; background:#ccc; border-radius:2px; flex-shrink:0; }
+  .bar-shaft { width:32px; height:6px; background:#ddd; flex-shrink:0; }
+
+  /* Plate chips (in set cards) */
+  .chips-wrap { padding:0 16px 14px; }
+  .chips-sublabel { font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); font-weight:700; margin-bottom:8px; }
+  .chips-row { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { display:flex; align-items:center; gap:5px; background:var(--surface2); border:1px solid var(--border); border-radius:7px; padding:5px 10px; }
+  .chip.chip-new { background:var(--green-light); border-color:var(--green-mid); }
+  .chip-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+  .chip-lbl { font-size:12px; font-weight:600; }
+  .chip-cnt { font-size:15px; font-weight:700; color:var(--green); line-height:1; }
+  .chip-cnt.new-cnt { color:var(--green); }
+
+  /* Action chips (add/remove in step guide) */
+  .ac { padding:4px 9px; border-radius:6px; font-size:12px; font-weight:600; display:flex; align-items:center; gap:4px; }
+  .ac-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+  .ac-add { background:var(--green-light); border:1px solid var(--green-mid); color:var(--green); }
+  .ac-remove { background:var(--red-soft); border:1px solid #f5c0b8; color:var(--red); }
+
+  /* Partner swap card */
+  .swap-card { background:#fffbf5; border-radius:14px; border:1px solid #f0e0c8; overflow:hidden; animation:fadeUp .25s ease both; }
+  .swap-header { padding:11px 16px; background:#fff5e8; border-bottom:1px solid #f0e0c8; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:#d35400; display:flex; align-items:center; gap:6px; }
+  .swap-body { padding:13px 16px; display:flex; flex-wrap:wrap; gap:6px; }
+
+  /* Section divider */
+  .divider { display:flex; align-items:center; gap:10px; }
+  .divider div { flex:1; height:1px; background:var(--border); }
+  .divider span { font-size:10px; color:var(--muted); font-weight:700; letter-spacing:1.5px; text-transform:uppercase; }
+
+  /* Combine panel button */
+  .combine-btn { padding:5px 11px; border-radius:20px; border:1.5px solid var(--border2); background:transparent; color:var(--muted); font-family:'Familjen Grotesk',sans-serif; font-size:11px; font-weight:600; cursor:pointer; transition:all .15s; }
+  .combine-btn:hover { border-color:var(--green); color:var(--green); background:var(--green-light); }
+  .combine-btn-active { border-color:var(--green) !important; color:var(--green) !important; background:var(--green-light) !important; }
+  .modified-badge { font-size:10px; font-weight:700; background:#fff8e0; border:1px solid #f0d060; color:#9a7000; border-radius:20px; padding:3px 8px; }
+
+  /* Combine panel */
+  .combine-panel { border-bottom:1px solid var(--border); padding:14px 16px; background:#fafaf6; display:flex; flex-direction:column; gap:10px; }
+  .cb-title { font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--muted); }
+  .cb-type-row { display:flex; flex-wrap:wrap; gap:6px; }
+  .cb-plate { width:40px; height:40px; border-radius:8px; border:2px solid transparent; color:#fff; font-family:'Familjen Grotesk',sans-serif; font-size:11px; font-weight:700; cursor:pointer; transition:all .15s; display:flex; align-items:center; justify-content:center; opacity:0.75; }
+  .cb-plate:hover { opacity:1; transform:scale(1.05); }
+  .cb-plate-on { opacity:1; border-color:#fff !important; box-shadow:0 0 0 2px var(--green); transform:scale(1.08); }
+  .cb-sum { font-size:12px; font-weight:600; padding:7px 11px; border-radius:8px; }
+  .cb-sum-valid { background:var(--green-light); border:1px solid var(--green-mid); color:var(--green); }
+  .cb-sum-invalid { background:var(--red-soft); border:1px solid #f5c0b8; color:var(--red); }
+  .cb-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .cb-confirm { padding:9px 16px; border-radius:10px; border:none; background:var(--green); color:#fff; font-family:'Familjen Grotesk',sans-serif; font-size:13px; font-weight:700; cursor:pointer; transition:all .15s; }
+  .cb-confirm:hover { background:#155c32; }
+  .cb-confirm-disabled { background:var(--border2); color:var(--muted); cursor:not-allowed; }
+  .cb-reset { padding:9px 14px; border-radius:10px; border:1.5px solid var(--border2); background:transparent; color:var(--muted); font-family:'Familjen Grotesk',sans-serif; font-size:13px; font-weight:600; cursor:pointer; transition:all .15s; }
+  .cb-reset:hover { border-color:var(--red); color:var(--red); background:var(--red-soft); }
+
+  .error-msg { background:var(--red-soft); border:1px solid #f5c0b8; border-radius:12px; padding:12px 15px; color:var(--red); font-size:13px; font-weight:500; }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; }
+  input[type=number] { -moz-appearance:textfield; }
+
+  footer { text-align:center; padding:20px; font-size:11px; color:var(--muted); letter-spacing:.5px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Plate<em>Calc</em></h1>
+  <span>Gym Plate Calculator</span>
+</header>
+
+<div class="container">
+
+  <!-- Bar weight -->
+  <div class="card">
+    <div class="card-title">Bar Weight</div>
+    <div class="pill-row">
+      <span class="pill-label">Bar:</span>
+      <button class="pill active" onclick="setPill(this,'bar',45)">45 lbs Olympic</button>
+      <button class="pill" onclick="setPill(this,'bar',35)">35 lbs</button>
+      <button class="pill" onclick="setPill(this,'bar',15)">15 lbs Women's</button>
+    </div>
+  </div>
+
+  <!-- Base plate -->
+  <div class="card">
+    <div class="card-title">Starting Base Plate <span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:10px">(first plate loaded each side)</span></div>
+    <div class="pill-row">
+      <span class="pill-label">Base:</span>
+      <button class="pill" onclick="setPill(this,'base',10)">10 lbs</button>
+      <button class="pill active" onclick="setPill(this,'base',25)">25 lbs</button>
+      <button class="pill" onclick="setPill(this,'base',35)">35 lbs</button>
+      <button class="pill" onclick="setPill(this,'base',45)">45 lbs</button>
+    </div>
+  </div>
+
+  <!-- Weight variations -->
+  <div class="card" id="cardA">
+    <div class="card-title"><div class="dot-a"></div>Weight Variations</div>
+    <div class="weights-list" id="weightsA"></div>
+    <button class="add-btn" onclick="addRow('A')">+ Add Set</button>
+  </div>
+
+  <button class="calc-btn" onclick="calculate()">Calculate Plates</button>
+
+  <div class="results-wrap" id="results"></div>
+
+</div>
+<footer>Plates shown per side · Bar weight included in total</footer>
+
+<script>
+// ── Constants ──────────────────────────────────────────────────────────────
+const PLATES      = [45, 35, 25, 15, 10, 5, 2.5];
+const PLATE_MAX   = { 45:4, 35:2, 25:4, 15:2, 10:2, 5:2, 2.5:1 };
+const PLATE_COLOR = { 45:'#1a4fa3', 35:'#c9a800', 25:'#1a6b3c', 15:'#111111', 10:'#3a3a3a', 5:'#555555', 2.5:'#888880' };
+const PLATE_H     = { 45:56, 35:48, 25:42, 15:36, 10:32, 5:24, 2.5:18 };
+const PLATE_W     = { 45:15, 35:13, 25:12, 15:11, 10:10, 5:9,  2.5:8  };
+
+// ── State ──────────────────────────────────────────────────────────────────
+let mode       = 'solo';
+let barWeight  = 45;
+let basePlate  = 25;   // the first plate loaded each side
+let heavyIn    = true; // heavy plates nearest collar
+
+// ── UI helpers ─────────────────────────────────────────────────────────────
+function setMode(m, btn) {
+  mode = m;
+  document.querySelectorAll('.tog-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('cardB').style.display = m==='partner' ? 'block' : 'none';
+  document.getElementById('results').innerHTML = '';
+}
+
+function setPill(btn, group, val) {
+  btn.closest('.pill-row').querySelectorAll('.pill').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if (group==='bar') barWeight = val;
+  if (group==='base') basePlate = val;
+}
+
+function addRow(person) {
+  const list = document.getElementById('weights'+person);
+  const n = list.children.length + 1;
+  const row = document.createElement('div');
+  row.className = 'weight-row';
+  row.innerHTML = `
+    <div class="set-badge">${n}</div>
+    <div class="w-wrap">
+      <input class="w-input" type="number" placeholder="Enter weight" min="0" max="1500"/>
+      <span class="w-unit">LBS</span>
+    </div>
+    <button class="rm-btn" onclick="removeRow(this,'${person}')">×</button>`;
+  list.appendChild(row);
+  row.querySelector('input').focus();
+}
+
+function removeRow(btn, person) {
+  btn.closest('.weight-row').remove();
+  document.getElementById('weights'+person)
+    .querySelectorAll('.set-badge')
+    .forEach((b,i) => b.textContent = i+1);
+}
+
+function getWeights(person) {
+  return Array.from(document.getElementById('weights'+person).querySelectorAll('input'))
+    .map(i=>parseFloat(i.value)).filter(v=>!isNaN(v)&&v>0);
+}
+
+// ── Core plate math ────────────────────────────────────────────────────────
+
+// Find all valid combinations for perSide lbs using standard plates.
+// Enforces PLATE_MAX and forces `mustInclude` plate to appear at least once
+// (the base plate constraint).
+function validCombos(perSide, mustInclude) {
+  if (perSide < 0) return [];
+  if (perSide === 0) return [{}];
+  const results = [];
+  function solve(rem, idx, cur) {
+    if (Math.abs(rem) < 0.01) {
+      if (!mustInclude || (cur[mustInclude]||0) >= 1) results.push({...cur});
+      return;
+    }
+    if (idx >= PLATES.length || rem < 0) return;
+    const p = PLATES[idx];
+    const max = Math.min(Math.floor(rem/p+0.001), PLATE_MAX[p]);
+    for (let c = max; c >= 0; c--) {
+      const next = {...cur};
+      if (c > 0) next[p] = c; else delete next[p];
+      solve(Math.round((rem - c*p)*100)/100, idx+1, next);
+    }
+  }
+  solve(perSide, 0, {});
+  // Sort: fewest total plates first, then fewest types
+  results.sort((a,b) => totalPlates(a)-totalPlates(b) || Object.keys(a).length-Object.keys(b).length);
+  // Only keep combos within +2 plates of the optimum
+  if (!results.length) return results;
+  const best = totalPlates(results[0]);
+  return results.filter(r => totalPlates(r) <= best+2);
+}
+
+function totalPlates(obj) { return Object.values(obj).reduce((s,c)=>s+c,0); }
+function sumWeight(obj)   { return Object.entries(obj).reduce((s,[p,c])=>s+parseFloat(p)*c,0); }
+
+// All valid combos for perSide, respecting PLATE_MAX, optionally forcing mustInclude
+function validCombos(perSide, mustInclude) {
+  if (perSide < 0) return [];
+  if (perSide === 0) return [{}];
+  const results = [];
+  function solve(rem, idx, cur) {
+    if (Math.abs(rem) < 0.01) {
+      if (!mustInclude || (cur[mustInclude]||0) >= 1) results.push({...cur});
+      return;
+    }
+    if (idx >= PLATES.length || rem < 0) return;
+    const p = PLATES[idx];
+    const max = Math.min(Math.floor(rem/p+0.001), PLATE_MAX[p]);
+    for (let c = max; c >= 0; c--) {
+      const next = {...cur};
+      if (c > 0) next[p] = c; else delete next[p];
+      solve(Math.round((rem - c*p)*100)/100, idx+1, next);
+    }
+  }
+  solve(perSide, 0, {});
+  results.sort((a,b) => totalPlates(a)-totalPlates(b) || Object.keys(a).length-Object.keys(b).length);
+  if (!results.length) return results;
+  const best = totalPlates(results[0]);
+  return results.filter(r => totalPlates(r) <= best+2);
+}
+
+// Small increment plates — these are the only ones we want to ADD between sets.
+// Heavy plates (25, 35, 45) should be locked in at the base.
+const SMALL_PLATES = [10, 5, 2.5];
+
+// Score a first-set composition: lower = better.
+// Penalise compositions whose inter-set increments require touching heavy plates.
+function scoreFirstCombo(firstPlates, sortedPerSides) {
+  let score = 0;
+  let prev = firstPlates;
+  for (let i = 1; i < sortedPerSides.length; i++) {
+    const addNeeded = Math.round((sortedPerSides[i] - sumWeight(prev))*100)/100;
+    if (addNeeded < 0) { score += 1000; break; } // descending — bad
+    // Try to build the increment using ONLY small plates
+    const addCombos = validCombos(addNeeded, null);
+    if (!addCombos.length) { score += 500; break; }
+    const best = addCombos[0];
+    // Penalise heavily if any heavy plate (25+) appears in the add
+    const usesHeavy = Object.keys(best).some(p => parseFloat(p) >= 25);
+    if (usesHeavy) score += 100;
+    // Penalise by number of plates added (prefer fewer)
+    score += totalPlates(best);
+    const merged = {...prev};
+    for (const [p,c] of Object.entries(best)) merged[p] = (merged[p]||0)+c;
+    prev = merged;
+  }
+  return score;
+}
+
+// Main: plan all sets together so increments stay clean
+function buildAscendingSets(weights, basePl) {
+  const sorted = [...weights].sort((a,b)=>a-b);
+  const sortedPerSides = sorted.map(w => Math.round(((w - barWeight)/2)*100)/100);
+
+  if (sortedPerSides[0] < 0) return null;
+
+  // Get all candidates for the first set (must include basePl)
+  let candidates = validCombos(sortedPerSides[0], basePl);
+  if (!candidates.length) candidates = validCombos(sortedPerSides[0], null);
+  if (!candidates.length) return null;
+
+  // If multiple sets, pick the first-set combo that minimises inter-set complexity
+  let firstPlates = candidates[0];
+  if (sorted.length > 1 && candidates.length > 1) {
+    let bestScore = Infinity;
+    for (const c of candidates) {
+      const s = scoreFirstCombo(c, sortedPerSides);
+      if (s < bestScore) { bestScore = s; firstPlates = c; }
+    }
+  }
+
+  const results = [{ weight: sorted[0], perSide: sortedPerSides[0], plates: firstPlates }];
+
+  for (let i = 1; i < sorted.length; i++) {
+    const perSide = sortedPerSides[i];
+    const prev = results[i-1].plates;
+    const addNeeded = Math.round((perSide - sumWeight(prev))*100)/100;
+
+    if (Math.abs(addNeeded) < 0.01) {
+      results.push({ weight: sorted[i], perSide, plates: {...prev} });
+      continue;
+    }
+    if (addNeeded < 0) {
+      // Weight is lower — shouldn't happen in ascending mode, handle gracefully
+      const c = validCombos(perSide, null);
+      results.push({ weight: sorted[i], perSide, plates: c.length ? c[0] : {} });
+      continue;
+    }
+
+    const addCombos = validCombos(addNeeded, null);
+    if (!addCombos.length) {
+      const c = validCombos(perSide, null);
+      results.push({ weight: sorted[i], perSide, plates: c.length ? c[0] : {} });
+      continue;
+    }
+
+    const addPlates = addCombos[0];
+    const merged = {...prev};
+    for (const [p,c] of Object.entries(addPlates)) merged[p] = (merged[p]||0)+c;
+    results.push({ weight: sorted[i], perSide, plates: merged, added: addPlates });
+  }
+
+  return results;
+}
+
+// Compute delta between two plate objects
+function plateDelta(fromPlates, toPlates) {
+  const add = {}, remove = {};
+  const allKeys = new Set([...Object.keys(fromPlates), ...Object.keys(toPlates)]);
+  for (const p of allKeys) {
+    const fc = fromPlates[p]||0, tc = toPlates[p]||0;
+    if (tc > fc) add[p] = tc-fc;
+    if (fc > tc) remove[p] = fc-tc;
+  }
+  return { add, remove };
+}
+
+// ── Consolidation suggestions ──────────────────────────────────────────────
+// Find plates in a composition that can be swapped for a single heavier plate.
+// e.g. 10+5 = 15 (not a standard plate, skip), 10+10 = 20 (not standard),
+// 25+10+5+2.5 = could become a 45 if available, etc.
+// We look for any subset of plates that sums to a plate that exists and is
+// NOT already at max count on the bar.
+function findConsolidations(platesObj) {
+  const tips = [];
+  // Flat list of plates on one side
+  const arr = Object.entries(platesObj).flatMap(([p,c])=>Array(c).fill(parseFloat(p)));
+
+  // For each pair / trio of plates, check if they sum to a standard plate
+  for (let i = 0; i < arr.length; i++) {
+    for (let j = i+1; j < arr.length; j++) {
+      const sum = Math.round((arr[i]+arr[j])*100)/100;
+      if (PLATES.includes(sum) && sum > arr[i] && sum > arr[j]) {
+        const currentCount = platesObj[sum] || 0;
+        if (currentCount < PLATE_MAX[sum]) {
+          tips.push({
+            swap: [arr[i], arr[j]],
+            result: sum,
+            label: `${arr[i]} + ${arr[j]} = ${sum} lbs`
+          });
+        }
+      }
+      // Three-plate combos
+      for (let k = j+1; k < arr.length; k++) {
+        const sum3 = Math.round((arr[i]+arr[j]+arr[k])*100)/100;
+        if (PLATES.includes(sum3) && sum3 > arr[i]) {
+          const currentCount = platesObj[sum3] || 0;
+          if (currentCount < PLATE_MAX[sum3]) {
+            tips.push({
+              swap: [arr[i], arr[j], arr[k]],
+              result: sum3,
+              label: `${arr[i]} + ${arr[j]} + ${arr[k]} = ${sum3} lbs`
+            });
+          }
+        }
+      }
+    }
+  }
+
+  // Deduplicate by label
+  const seen = new Set();
+  return tips.filter(t => { if (seen.has(t.label)) return false; seen.add(t.label); return true; });
+}
+
+function buildConsolidationPanel(sets) {
+  // Check top set (heaviest) for consolidation opportunities
+  const top = sets[sets.length-1];
+  const tips = findConsolidations(top.plates);
+  if (!tips.length) return '';
+
+  const tipHtml = tips.map(t => {
+    const swapChips = t.swap.map(p =>
+      `<div class="con-chip con-from"><div class="ac-dot" style="background:${PLATE_COLOR[p]}"></div>${p} lbs</div>`
+    ).join('<span class="con-arrow">+</span>');
+    return `<div class="con-row">
+      ${swapChips}
+      <span class="con-arrow">→</span>
+      <div class="con-chip con-to"><div class="ac-dot" style="background:${PLATE_COLOR[t.result]}"></div>${t.result} lbs</div>
+      <span class="con-note">per side</span>
+    </div>`;
+  }).join('');
+
+  return `<div class="con-card">
+    <div class="con-header">♻ Plate Consolidation Tips</div>
+    <div class="con-body">
+      <div class="con-desc">At your heaviest set (${top.weight} lbs), you could swap these plates for a single heavier one:</div>
+      ${tipHtml}
+    </div>
+  </div>`;
+}
+
+// ── Bar diagram builder ─────────────────────────────────────────────────────
+
+// Show label on every plate — rotate vertical for narrow ones
+function makePlateEl(p, extra='') {
+  const label = String(p);
+  const narrow = PLATE_W[p] <= 9; // 2.5 and 5 are narrow
+  const style = `width:${PLATE_W[p]}px;height:${PLATE_H[p]}px;background:${PLATE_COLOR[p]};` +
+    (narrow ? 'writing-mode:vertical-rl;text-orientation:mixed;font-size:7px;' : '');
+  return `<div class="plate-el${extra}" style="${style}">${label}</div>`;
+}
+
+function buildBar(platesObj, newPlates) {
+  // Separate "old" (already on bar) from "new" (just added this set)
+  // New plates ALWAYS go outermost — they're the ones being grabbed/placed.
+  // Old plates sit inner, ordered by heavyIn toggle.
+
+  const newArr  = newPlates
+    ? Object.entries(newPlates).flatMap(([p,c])=>Array(c).fill(parseFloat(p))).sort((a,b)=>b-a)
+    : [];
+
+  // oldArr = fullArr minus newArr
+  const fullArr = Object.entries(platesObj).flatMap(([p,c])=>Array(c).fill(parseFloat(p))).sort((a,b)=>b-a);
+  const newRemaining = [...newArr];
+  const oldArr = [];
+  for (const p of fullArr) {
+    const ni = newRemaining.indexOf(p);
+    if (ni !== -1) newRemaining.splice(ni, 1);
+    else oldArr.push(p);
+  }
+
+  // Old plates: respect heavyIn toggle
+  // heavyIn=true  → heavy nearest collar: old sorted heavy→light (left side reverses to light→heavy)
+  // heavyIn=false → light nearest collar: old sorted light→heavy
+  const oldOrdered = heavyIn ? oldArr : [...oldArr].reverse();
+
+  // Right side: old (inner) then new (outer, always light→heavy or as-is outermost)
+  const rightOld = oldOrdered.map(p => makePlateEl(p)).join('');
+  const rightNew = newArr.map(p => makePlateEl(p, ' new-plate')).join('');
+
+  // Left side is the mirror
+  const leftNew  = [...newArr].reverse().map(p => makePlateEl(p, ' new-plate')).join('');
+  const leftOld  = [...oldOrdered].reverse().map(p => makePlateEl(p)).join('');
+
+  return `<div class="bar-diagram">
+    ${leftNew}${leftOld}
+    <div class="bar-collar"></div><div class="bar-sleeve"></div>
+    <div class="bar-shaft"></div><div class="bar-shaft"></div>
+    <div class="bar-sleeve"></div><div class="bar-collar"></div>
+    ${rightOld}${rightNew}
+  </div>`;
+}
+
+// ── Action chips ───────────────────────────────────────────────────────────
+function addChips(platesObj, cls) {
+  // Sort descending by plate weight
+  return Object.entries(platesObj)
+    .sort((a,b) => parseFloat(b[0]) - parseFloat(a[0]))
+    .map(([p,c]) =>
+      `<div class="ac ${cls}"><div class="ac-dot" style="background:${PLATE_COLOR[p]}"></div>${cls==='ac-add'?'Add':'Remove'} ${p} lbs ×${c*2}</div>`
+    ).join('');
+}
+
+function plateChips(platesObj, newPlates) {
+  // Sort descending by plate weight
+  return Object.entries(platesObj)
+    .sort((a,b) => parseFloat(b[0]) - parseFloat(a[0]))
+    .map(([p,c]) => {
+      const isNew = newPlates && (newPlates[p]||0) > 0;
+      return `<div class="chip${isNew?' chip-new':''}">
+        <div class="chip-dot" style="background:${PLATE_COLOR[p]}"></div>
+        <span class="chip-lbl">${p} lbs</span>
+        <span class="chip-cnt${isNew?' new-cnt':''}">×${c*2}</span>
+      </div>`;
+    }).join('');
+}
+
+// ── Per-set combine panel state ────────────────────────────────────────────
+// combineMods[setIdx] = overridden plates object for that set (one side), or null
+const combineMods = {};
+// Which set has the combine panel open
+let combineOpenIdx = null;
+// Currently selected plates in the combine UI (array of plate values, one side)
+let combineSelected = [];
+
+function toggleCombinePanel(setIdx) {
+  if (combineOpenIdx === setIdx) {
+    combineOpenIdx = null;
+  } else {
+    combineOpenIdx = setIdx;
+    combineSelected = [];
+  }
+  rerenderCards();
+}
+
+function toggleCombineSelect(val) {
+  const idx = combineSelected.indexOf(val);
+  if (idx === -1) combineSelected.push(val);
+  else combineSelected.splice(idx, 1);
+  rerenderCombinePanel();
+}
+
+function confirmCombine(setIdx, currentPlatesJson) {
+  if (combineSelected.length < 2) return;
+  const sumSel = Math.round(combineSelected.reduce((s,v)=>s+v,0)*100)/100;
+  if (!PLATES.includes(sumSel)) return; // not a standard plate
+  const currentPlates = JSON.parse(decodeURIComponent(currentPlatesJson));
+
+  // Build new plates: remove selected, add sumSel
+  const modified = {...currentPlates};
+  const toRemove = [...combineSelected];
+  for (const p of toRemove) {
+    if (modified[p] > 1) modified[p]--;
+    else delete modified[p];
+  }
+  modified[sumSel] = (modified[sumSel]||0) + 1;
+
+  combineMods[setIdx] = modified;
+  combineOpenIdx = null;
+  combineSelected = [];
+  rerenderCards();
+}
+
+function resetCombine(setIdx) {
+  delete combineMods[setIdx];
+  combineOpenIdx = null;
+  combineSelected = [];
+  rerenderCards();
+}
+
+// Re-render just the set cards area without full recalculate
+let _lastSets = null;
+function rerenderCards() {
+  if (!_lastSets) return;
+  const el = document.getElementById('results');
+  el.innerHTML = renderPersonBlock(_lastSets, 'A');
+}
+
+function rerenderCombinePanel() {
+  if (combineOpenIdx === null || !_lastSets) return;
+  const panelEl = document.getElementById(`combine-panel-${combineOpenIdx}`);
+  if (!panelEl) return;
+  panelEl.innerHTML = buildCombinePanelInner(combineOpenIdx, _lastSets[combineOpenIdx].plates);
+}
+
+// Build the inner HTML of a combine panel for a given set
+function buildCombinePanelInner(setIdx, basePlates) {
+  const effectivePlates = combineMods[setIdx] || basePlates;
+  // All plates on one side, flattened
+  const oneSide = Object.entries(effectivePlates)
+    .flatMap(([p,c]) => Array(c).fill(parseFloat(p)))
+    .sort((a,b) => b-a); // descending
+
+  const selSum = Math.round(combineSelected.reduce((s,v)=>s+v,0)*100)/100;
+  const canConfirm = combineSelected.length >= 2 && PLATES.includes(selSum);
+
+  // Show what selected plates sum to
+  let sumLabel = '';
+  if (combineSelected.length >= 2) {
+    sumLabel = `<div class="cb-sum ${canConfirm?'cb-sum-valid':'cb-sum-invalid'}">
+      ${combineSelected.sort((a,b)=>b-a).join(' + ')} = ${selSum} lbs ${canConfirm ? '✓ valid plate' : '✗ not a standard plate'}
+    </div>`;
+  }
+
+  const plateButtons = oneSide.map((p, i) => {
+    const isSelected = combineSelected.indexOf(p) !== -1 &&
+      combineSelected.filter(v=>v===p).length > oneSide.slice(0,i).filter(v=>v===p).length ||
+      (() => {
+        // count how many of this value are selected vs available
+        const totalAvail = oneSide.filter(v=>v===p).length;
+        const totalSel = combineSelected.filter(v=>v===p).length;
+        return totalSel > 0 && i < oneSide.filter(v=>v===p).length && combineSelected.filter(v=>v===p).length > 0;
+      })();
+
+    // Simpler: track by index — use unique key
+    return '';
+  });
+
+  // Simpler approach: show each plate as a tappable chip, track count selected per type
+  const selCounts = {};
+  for (const v of combineSelected) selCounts[v] = (selCounts[v]||0)+1;
+
+  const typeRows = Object.entries(effectivePlates)
+    .sort((a,b)=>parseFloat(b[0])-parseFloat(a[0]))
+    .map(([p,c]) => {
+      const pf = parseFloat(p);
+      const selCount = selCounts[pf]||0;
+      const chips = Array(c).fill(0).map((_,i) => {
+        const isOn = i < selCount;
+        return `<button class="cb-plate ${isOn?'cb-plate-on':''}" style="background:${PLATE_COLOR[pf]}" onclick="cbTogglePlate(${pf},${setIdx})">${p}</button>`;
+      }).join('');
+      return `<div class="cb-type-row">${chips}</div>`;
+    }).join('');
+
+  const confirmBtn = canConfirm
+    ? `<button class="cb-confirm" onclick="confirmCombine(${setIdx}, '${encodeURIComponent(JSON.stringify(effectivePlates))}')">Combine → ${selSum} lbs plate</button>`
+    : `<button class="cb-confirm cb-confirm-disabled" disabled>Select plates that sum to a standard weight</button>`;
+
+  const resetBtn = combineMods[setIdx]
+    ? `<button class="cb-reset" onclick="resetCombine(${setIdx})">↺ Reset</button>` : '';
+
+  return `<div class="cb-title">Tap plates to combine (one side)</div>
+    ${typeRows}
+    ${sumLabel}
+    <div class="cb-actions">${confirmBtn}${resetBtn}</div>`;
+}
+
+// Toggle a plate in/out of combine selection — smart: adds one at a time
+function cbTogglePlate(val, setIdx) {
+  const effectivePlates = combineMods[setIdx] || (_lastSets && _lastSets[setIdx].plates) || {};
+  const maxCount = effectivePlates[val] || 0;
+  const currentSel = combineSelected.filter(v=>v===val).length;
+  if (currentSel < maxCount) {
+    combineSelected.push(val);
+  } else {
+    // Remove one
+    const idx = combineSelected.lastIndexOf(val);
+    if (idx !== -1) combineSelected.splice(idx,1);
+  }
+  rerenderCombinePanel();
+}
+
+// ── Main calculate ─────────────────────────────────────────────────────────
+function calculate() {
+  const wA = getWeights('A');
+  const el = document.getElementById('results');
+
+  if (!wA.length) { el.innerHTML=`<div class="error-msg">⚠ Enter at least one target weight.</div>`; return; }
+  for (const w of wA) {
+    if (w <= barWeight) { el.innerHTML=`<div class="error-msg">⚠ All weights must exceed bar weight (${barWeight} lbs).</div>`; return; }
+  }
+
+  const setsA = buildAscendingSets(wA, basePlate);
+  if (!setsA) { el.innerHTML=`<div class="error-msg">⚠ Can't build some weights with standard plates. Check your inputs.</div>`; return; }
+
+  // Reset combine state on fresh calculate
+  for (const k in combineMods) delete combineMods[k];
+  combineOpenIdx = null;
+  combineSelected = [];
+  _lastSets = setsA;
+
+  el.innerHTML = renderPersonBlock(setsA, 'A');
+  el.scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+
+function renderPersonBlock(sets, person) {
+  _lastSets = sets;
+  let html = '';
+
+  // ── Build-up guide card ──
+  const topSet = sets[sets.length-1];
+  html += `<div class="buildup-card">
+    <div class="buildup-header">
+      <div>
+        <div class="buildup-title">Build-up Guide</div>
+        <div class="buildup-sub">${sets.length} set${sets.length>1?'s':''} · up to ${topSet.weight} lbs</div>
+      </div>
+      <button class="order-btn" onclick="toggleOrder()">${heavyIn ? '⬅ Heavy in' : 'Heavy out ➡'}</button>
+    </div>`;
+
+  for (let i = 0; i < sets.length; i++) {
+    const s = sets[i];
+    const prev = sets[i-1];
+    const isFirst = i === 0;
+    let actionHtml = '';
+    if (isFirst) {
+      actionHtml = addChips(s.plates, 'ac-add');
+    } else {
+      const delta = plateDelta(prev.plates, s.plates);
+      actionHtml = addChips(delta.add,'ac-add') + addChips(delta.remove,'ac-remove');
+      if (!actionHtml) actionHtml = `<span style="font-size:12px;color:var(--muted)">No change</span>`;
+    }
+    html += `<div class="step-row">
+      <div class="step-num"><div class="step-circle">${i+1}</div></div>
+      <div class="step-content">
+        <div class="step-weight">${s.weight} lbs <span style="font-size:11px;font-weight:400;color:var(--muted)">${s.perSide} lbs/side</span></div>
+        <div class="step-action">${actionHtml}</div>
+      </div>
+    </div>`;
+  }
+  html += `</div>`; // close buildup-card
+
+  // ── Individual bar cards with combine panel ──
+  for (let i = 0; i < sets.length; i++) {
+    const s = sets[i];
+    const effectivePlates = combineMods[i] || s.plates;
+    const newPlates = (combineMods[i]) ? null : (i===0 ? null : (s.added || null));
+    const label = sets.length>1 ? `Set ${i+1} of ${sets.length}` : 'Your Set';
+    const isOpen = combineOpenIdx === i;
+
+    html += `<div class="set-card" style="animation-delay:${(i+1)*0.05}s">
+      <div class="set-card-header">
+        <div>
+          <div class="set-card-lbs">${s.weight} lbs</div>
+          <div class="set-card-sub">${s.perSide} lbs / side</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          ${combineMods[i] ? '<span class="modified-badge">Modified</span>' : ''}
+          <div class="set-card-badge">${label}</div>
+          <button class="combine-btn ${isOpen?'combine-btn-active':''}" onclick="toggleCombinePanel(${i})">⇄ Combine</button>
+        </div>
+      </div>`;
+
+    if (isOpen) {
+      html += `<div class="combine-panel" id="combine-panel-${i}">
+        ${buildCombinePanelInner(i, s.plates)}
+      </div>`;
+    }
+
+    html += `<div class="bar-wrap">
+        <div class="bar-sublabel">Bar Setup${newPlates && Object.keys(newPlates).length ? ' · <span style="color:#1a6b3c">green = just added</span>' : ''}</div>
+        ${buildBar(effectivePlates, newPlates)}
+      </div>
+      <div class="chips-wrap">
+        <div class="chips-sublabel">Plates on bar — both sides</div>
+        <div class="chips-row">${plateChips(effectivePlates, newPlates)}</div>
+      </div>
+    </div>`;
+  }
+
+  return html;
+}
+
+function toggleOrder() {
+  heavyIn = !heavyIn;
+  calculate();
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+addRow('A');
+document.addEventListener('keydown', e => { if (e.key==='Enter') calculate(); });
+</script>
+</body>
+</html>
